@@ -107,6 +107,8 @@ const I18N = {
     thDate: '日期', thHours: '工時', thStatus: '狀態', noData: '沒有資料',
     sPresent: '出勤天數', sHours: '正常工時', sLate: '遲到', sEarly: '早退', sMissing: '缺卡', sAbsent: '缺勤', sLeave: '請假時數', sOt: '加班時數',
     otDay: '加班 {0} 小時',
+    bizQ: '現在還沒到下班時間（{0}）。\n您是否為外出洽公？', bizYes: '是，外出洽公', bizNo: '否，提早下班', bizCancel: '取消，先不打卡',
+    bizOk: '已記錄外出洽公，工時照算到 {0}',
     upTitle: '近期加班安排', upItem: '{0}　{1}（{2} 小時）', busyMsg: '目前使用人數較多，請稍候再按一次', netMsg: '網路連線不穩，請稍後再試',
     newApp: '新增申請', kind: '類別', whichPunch: '補哪一筆', leaveType: '假別', punchTime: '打卡時間', startTime: '開始時間', endTime: '結束時間',
     hoursLabel: '時數（小時）', reason: '事由', submitApp: '送出申請', myApps: '我的申請', appSent: '申請已送出', noApps: '尚無申請',
@@ -126,6 +128,8 @@ const I18N = {
     geoNone: 'Thiết bị này không hỗ trợ định vị', geoDenied: 'Quyền định vị bị từ chối. Vui lòng vào cài đặt điện thoại và cho phép LINE sử dụng vị trí', geoFail: 'Không lấy được vị trí. Vui lòng ra nơi thoáng hoặc bật GPS rồi thử lại',
     thDate: 'Ngày', thHours: 'Giờ làm', thStatus: 'Trạng thái', noData: 'Không có dữ liệu',
     sPresent: 'Ngày đi làm', sHours: 'Giờ làm chính thức', sLate: 'Đi trễ', sEarly: 'Về sớm', sMissing: 'Thiếu chấm công', sAbsent: 'Vắng mặt', sLeave: 'Giờ nghỉ phép', sOt: 'Giờ tăng ca',
+    bizQ: 'Chưa đến giờ tan ca ({0}).\nBạn có đang ra ngoài công tác không?', bizYes: 'Có, ra ngoài công tác', bizNo: 'Không, về sớm', bizCancel: 'Hủy, chưa chấm công',
+    bizOk: 'Đã ghi nhận ra ngoài công tác, giờ làm tính đến {0}',
     otDay: 'Tăng ca {0} giờ',
     upTitle: 'Lịch tăng ca sắp tới', upItem: '{0}  {1} ({2} giờ)', busyMsg: 'Hiện có nhiều người đang sử dụng, vui lòng đợi một chút rồi bấm lại', netMsg: 'Kết nối mạng không ổn định, vui lòng thử lại sau',
     newApp: 'Tạo đơn mới', kind: 'Loại đơn', whichPunch: 'Bổ sung lần nào', leaveType: 'Loại nghỉ phép', punchTime: 'Thời gian chấm công', startTime: 'Thời gian bắt đầu', endTime: 'Thời gian kết thúc',
@@ -138,7 +142,7 @@ const I18N = {
 const VI_TERMS = {
   '上班': 'vào', '下班': 'ra',
   '補打卡': 'Bổ sung chấm công', '請假': 'Nghỉ phép', '加班': 'Tăng ca',
-  '遲到': 'Đi trễ', '早退': 'Về sớm', '缺卡': 'Thiếu chấm công', '缺勤': 'Vắng mặt', '補卡': 'Chấm bù',
+  '遲到': 'Đi trễ', '早退': 'Về sớm', '外出洽公': 'Ra ngoài công tác', '缺卡': 'Thiếu chấm công', '缺勤': 'Vắng mặt', '補卡': 'Chấm bù',
   '待審核': 'Chờ duyệt', '已核准': 'Đã duyệt', '已駁回': 'Bị từ chối', '已取消': 'Đã hủy', '已作廢': 'Đã vô hiệu', '已撤銷': 'Đã thu hồi', '停用': 'Ngừng sử dụng',
   '特休': 'Nghỉ phép năm', '事假': 'Nghỉ việc riêng', '病假': 'Nghỉ ốm', '公假': 'Nghỉ công vụ', '婚假': 'Nghỉ kết hôn', '喪假': 'Nghỉ tang', '公傷假': 'Nghỉ tai nạn lao động', '家庭照顧假': 'Nghỉ chăm sóc gia đình', '無薪假': 'Nghỉ không lương', '其他': 'Khác',
   '管理部': 'Bộ phận Quản lý', '業務部': 'Bộ phận Kinh doanh', '會計部': 'Bộ phận Kế toán', '製造部': 'Bộ phận Sản xuất', '包裝部': 'Bộ phận Đóng gói', '物流部': 'Bộ phận Hậu cần',
@@ -242,21 +246,43 @@ function getPos() {
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   });
 }
+// 上班日在下班時間前打下班卡：詢問是否外出洽公。回傳 true / false，按取消回傳 null
+function askBiz() {
+  return new Promise((done) => {
+    const box = document.createElement('div');
+    box.className = 'modal';
+    box.innerHTML = '<div class="modal-card"><p>' + esc(t('bizQ', me.end)).replace(/\n/g, '<br>') + '</p>' +
+      '<button class="btn" data-v="1">' + esc(t('bizYes')) + '</button>' +
+      '<button class="btn out" data-v="0">' + esc(t('bizNo')) + '</button>' +
+      '<button class="btn ghost" data-v="">' + esc(t('bizCancel')) + '</button></div>';
+    box.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button'); if (!b) return;
+      box.remove(); done(b.dataset.v === '1' ? true : b.dataset.v === '0' ? false : null);
+    });
+    document.body.appendChild(box);
+  });
+}
+function nowHM() { return new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Taipei' }); }
 async function punch(type) {
+  let biz = false;
+  if (type === '下班' && me.workToday && nowHM() < me.end) {
+    biz = await askBiz();
+    if (biz === null) return;
+  }
   busy(true);
   const hint = $('p-hint'); hint.dataset.set = '1';
   try {
     const pos = await getPos();
-    const r = await call('punch', { type: type, lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });
+    const r = await call('punch', { type: type, biz: biz, lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });
     me.punch = r.punch; renderPunch();
-    hint.textContent = t('punchOk', term(type), r.time, r.distance);
-    toast(t('punchToast', term(type), r.time.slice(0, 5)));
+    hint.textContent = t('punchOk', term(type), r.time, r.distance) + (r.biz ? '　' + t('bizOk', me.end) : '');
+    toast(r.biz ? t('bizOk', me.end) : t('punchToast', term(type), r.time.slice(0, 5)));
   } catch (e) { toast(e.message, true); hint.textContent = e.message; }
   finally { busy(false); }
 }
 
 function dayTags(flags) {
-  const cls = { '遲到': 'warn', '早退': 'warn', '缺卡': 'bad', '缺勤': 'bad', '請假': 'info', '補卡': 'info' };
+  const cls = { '遲到': 'warn', '早退': 'warn', '缺卡': 'bad', '缺勤': 'bad', '請假': 'info', '補卡': 'info', '外出洽公': 'info' };
   return flags.map((f) => '<span class="tag ' + (cls[f] || '') + '">' + esc(term(f)) + '</span>').join('');
 }
 async function loadMonth() {

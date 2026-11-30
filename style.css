@@ -43,3 +43,8 @@ tr.off td { color: #a3acb7; }
 .toast.bad { background: var(--bad); }
 #busy { position: fixed; inset: 0; background: rgba(255,255,255,.6); display: none; align-items: center; justify-content: center; z-index: 15; font-size: 15px; color: var(--mute); }
 @media (min-width: 640px) { .stat { grid-template-columns: repeat(4, 1fr); } }
+
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 20px; }
+.modal-card { background: #fff; border-radius: 14px; padding: 20px 18px 14px; width: 100%; max-width: 360px; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+.modal-card p { font-size: 16px; line-height: 1.6; margin: 0 0 16px; text-align: center; }
+.modal-card .btn { display: block; width: 100%; margin: 0 0 10px; }

@@ -151,7 +151,7 @@ details.card > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
     <section class="page" id="p-report" style="display:none">
       <div class="card"><div class="row"><input type="month" id="r-month"><button class="btn sm" onclick="loadReport()">查詢</button><button class="btn sm ghost" onclick="exportCsv(false)">匯出總表</button><button class="btn sm ghost" onclick="exportCsv(true)">匯出明細</button></div></div>
       <div id="r-warn"></div>
-      <div class="card scroll"><table><thead><tr><th>姓名</th><th>部門</th><th>應出勤</th><th>實出勤</th><th>正常<br>工時</th><th>在班<br>時數</th><th>遲到</th><th>早退</th><th>缺卡</th><th>缺勤</th><th>請假h</th><th>平日加班<br>前2h</th><th>平日加班<br>第3h起</th><th>週六加班<br>前2h</th><th>週六加班<br>第3h起</th><th>國定假日<br>加班</th><th>週日<br>加班</th><th>加班<br>合計</th><th>計入<br>上限</th><th></th></tr></thead><tbody id="r-body"><tr><td colspan="20" class="mute">請選擇月份後按查詢</td></tr></tbody></table></div>
+      <div class="card scroll"><table><thead><tr><th>姓名</th><th>部門</th><th>應出勤</th><th>實出勤</th><th>正常<br>工時</th><th>在班<br>時數</th><th>遲到</th><th>早退</th><th>外出<br>洽公</th><th>缺卡</th><th>缺勤</th><th>請假h</th><th>平日加班<br>前2h</th><th>平日加班<br>第3h起</th><th>週六加班<br>前2h</th><th>週六加班<br>第3h起</th><th>國定假日<br>加班</th><th>週日<br>加班</th><th>加班<br>合計</th><th>計入<br>上限</th><th></th></tr></thead><tbody id="r-body"><tr><td colspan="21" class="mute">請選擇月份後按查詢</td></tr></tbody></table></div>
       <p class="mute" id="r-note" style="display:none">「正常工時」只算表定上下班時間內、扣除午休的時數；「在班時數」是從上班到下班扣除午休，包含加班的時間，兩者不要相加。「計入上限」是計入勞基法每月加班上限的時數（國定假日出勤 8 小時內不計入）。加班時數包含本月已安排、日期還沒到的加班。</p>
       <div class="card scroll" id="r-detail" style="display:none"></div>
     </section>
@@ -481,8 +481,8 @@ async function loadReport() {
     $('r-detail').style.display = 'none';
     $('r-body').innerHTML = report.employees.map((e, i) => {
       const s = e.summary, over = e.warn.length;
-      return '<tr class="' + (over ? 'over' : '') + '"><td>' + esc(e.name) + (e.status === '停用' ? ' <span class="tag">停用</span>' : '') + (e.exempt ? ' <span class="tag">免打卡</span>' : '') + (over ? ' <span class="tag bad">超過上限</span>' : '') + '</td><td>' + esc(e.dept) + '</td><td>' + s.workdays + '</td><td>' + s.present + '</td><td>' + s.workHours + '</td><td>' + s.stayHours + '</td><td>' + s.late + '</td><td>' + s.early + '</td><td>' + s.missing + '</td><td>' + s.absent + '</td><td>' + s.leaveHours + '</td><td>' + s.otWk1 + '</td><td>' + s.otWk2 + '</td><td>' + s.otSat1 + '</td><td>' + s.otSat2 + '</td><td>' + s.otHol + '</td><td>' + s.otSun + '</td><td>' + s.otHours + '</td><td>' + s.otLegal + '</td><td><button class="btn sm ghost" onclick="detail(' + i + ')">明細</button></td></tr>';
-    }).join('') || '<tr><td colspan="20" class="mute">沒有資料</td></tr>';
+      return '<tr class="' + (over ? 'over' : '') + '"><td>' + esc(e.name) + (e.status === '停用' ? ' <span class="tag">停用</span>' : '') + (e.exempt ? ' <span class="tag">免打卡</span>' : '') + (over ? ' <span class="tag bad">超過上限</span>' : '') + '</td><td>' + esc(e.dept) + '</td><td>' + s.workdays + '</td><td>' + s.present + '</td><td>' + s.workHours + '</td><td>' + s.stayHours + '</td><td>' + s.late + '</td><td>' + s.early + '</td><td>' + s.biz + '</td><td>' + s.missing + '</td><td>' + s.absent + '</td><td>' + s.leaveHours + '</td><td>' + s.otWk1 + '</td><td>' + s.otWk2 + '</td><td>' + s.otSat1 + '</td><td>' + s.otSat2 + '</td><td>' + s.otHol + '</td><td>' + s.otSun + '</td><td>' + s.otHours + '</td><td>' + s.otLegal + '</td><td><button class="btn sm ghost" onclick="detail(' + i + ')">明細</button></td></tr>';
+    }).join('') || '<tr><td colspan="21" class="mute">沒有資料</td></tr>';
     const ws = [];
     report.employees.forEach((e) => e.warn.forEach((w) => ws.push(e.name + '：' + w)));
     $('r-warn').innerHTML = ws.length ? '<div class="banner bad"><b>加班超過勞基法上限（' + ws.length + ' 項）</b><br>' + ws.map(esc).join('<br>') +
@@ -507,8 +507,8 @@ function exportCsv(withDetail) {
     rows = [['姓名', '部門', '日期', '星期', '上班', '下班', '正常工時', '在班時數', '狀態', '假別', '請假時段', '請假時數', '加班類別', '加班時數']];
     report.employees.forEach((e) => e.days.forEach((d) => rows.push([e.name, e.dept, d.date, WD[d.wd], d.in, d.out, (d.workMin / 60).toFixed(2), (d.stayMin / 60).toFixed(2), d.flags.join('/'), d.leave, d.leaveTime, d.leaveHours, d.otType, d.ot])));
   } else {
-    rows = [['姓名', '部門', '應出勤天數', '實際出勤天數', '正常工時', '在班時數', '遲到', '早退', '缺卡', '缺勤', '請假時數', '平日加班-前2小時', '平日加班-第3小時起', '週六加班-前2小時', '週六加班-第3小時起', '國定假日加班', '週日加班', '加班合計', '計入上限加班', '近3個月計入上限加班', '單日超過12小時天數', '上限警示']];
-    report.employees.forEach((e) => { const s = e.summary; rows.push([e.name, e.dept, s.workdays, s.present, s.workHours, s.stayHours, s.late, s.early, s.missing, s.absent, s.leaveHours, s.otWk1, s.otWk2, s.otSat1, s.otSat2, s.otHol, s.otSun, s.otHours, s.otLegal, s.otLegal3, s.dayOver12, e.warn.join('；')]); });
+    rows = [['姓名', '部門', '應出勤天數', '實際出勤天數', '正常工時', '在班時數', '遲到', '早退', '外出洽公', '缺卡', '缺勤', '請假時數', '平日加班-前2小時', '平日加班-第3小時起', '週六加班-前2小時', '週六加班-第3小時起', '國定假日加班', '週日加班', '加班合計', '計入上限加班', '近3個月計入上限加班', '單日超過12小時天數', '上限警示']];
+    report.employees.forEach((e) => { const s = e.summary; rows.push([e.name, e.dept, s.workdays, s.present, s.workHours, s.stayHours, s.late, s.early, s.biz, s.missing, s.absent, s.leaveHours, s.otWk1, s.otWk2, s.otSat1, s.otSat2, s.otHol, s.otSun, s.otHours, s.otLegal, s.otLegal3, s.dayOver12, e.warn.join('；')]); });
   }
   const csv = '﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n');
   const a = document.createElement('a');
@@ -650,7 +650,8 @@ function payDetail(i) {
     line('健保', money(it.health)) + line('勞保', money(it.labor)) + line('自提', money(it.pension)) +
     line('請假', money(it.leave), esc(lv) + (lv ? '，時薪 ' + dt.legalHourly : '')) + line('其他減項', money(it.minus), esc(a.minusNote)) +
     line('<b>應扣合計</b>', money(it.deduct)) + line('<b>實領金額</b>', '<span style="color:var(--gd)">' + money(it.net) + '</span>') +
-    '</div>' + (dt.late ? '<p class="mute">本月遲到 ' + dt.late + ' 次（系統不自動扣款，需要時請用其他減項）。</p>' : '') +
+    '</div>' + (dt.late || dt.early ? '<p class="mute">本月遲到 ' + (dt.late || 0) + ' 次、早退 ' + (dt.early || 0) + ' 次（系統不自動扣款，需要時請用其他減項）。</p>' : '') +
+    (dt.biz ? '<p class="mute">本月外出洽公提早打下班卡 ' + dt.biz + ' 次，已照常計算到下班時間，不算早退。</p>' : '') +
     (lk ? '<p class="mute">本月已確認，如需修改請先「解除確認」。</p>' :
     '<h2 style="margin-top:14px">本月調整</h2>' +
     '<div class="row"><div><label>補貼加班時數（例如機台故障）</label><input type="number" step="0.5" id="pa-sub" value="' + esc(a.subH) + '"></div></div>' +

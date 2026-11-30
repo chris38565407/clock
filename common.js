@@ -62,7 +62,7 @@ function showTab(name) {
 }
 function hm(t) { return t ? t.slice(0, 5) : '—'; }
 function flagHtml(flags) {
-  return flags.map((f) => '<span class="tag ' + ({ '遲到': 'warn', '早退': 'warn', '缺卡': 'bad', '缺勤': 'bad', '請假': 'info', '補卡': 'info' }[f] || '') + '">' + esc(f) + '</span>').join('');
+  return flags.map((f) => '<span class="tag ' + ({ '遲到': 'warn', '早退': 'warn', '缺卡': 'bad', '缺勤': 'bad', '請假': 'info', '補卡': 'info', '外出洽公': 'info' }[f] || '') + '">' + esc(f) + '</span>').join('');
 }
 function thisMonth() {
   const d = new Date(Date.now() + 8 * 3600000);
