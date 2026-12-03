@@ -144,8 +144,17 @@ details.card > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
     </section>
 
     <section class="page" id="p-emps" style="display:none">
+      <div class="card">
+        <b>手動新增人員（不使用 LINE）</b>
+        <p class="mute" style="margin:4px 0 8px">給不加 LINE 的人（例如老闆）使用：只會出現在報表與薪資計算，不能登入、不打卡、不收任何通知。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="ma-name" placeholder="姓名" style="flex:1;min-width:120px">
+          <select id="ma-dept" style="min-width:110px"></select>
+          <button class="btn sm" onclick="addEmp(this)">新增</button>
+        </div>
+      </div>
       <div class="card scroll"><table><thead><tr><th>姓名</th><th>部門</th><th>角色</th><th>狀態</th><th>免打卡</th><th>薪資<br>權限</th><th></th></tr></thead><tbody id="e-body"></tbody></table></div>
-      <p class="mute">新員工在 LINE 開啟打卡頁註冊後會出現在這裡，把狀態改成「在職」並儲存即可開通。離職請改成「停用」。<br>「免打卡」：勾選的人（例如老闆、外勤）不列入未到名單、不判定遲到早退缺勤，也不收打卡提醒；仍然可以自己打卡。<br>「薪資權限」：勾選的人才看得到「薪資」分頁（建議只給老闆與會計）。只有已經有薪資權限的人可以變更別人的薪資權限。</p>
+      <p class="mute">新員工在 LINE 開啟打卡頁註冊後會出現在這裡（不用 LINE 的人請用上方「手動新增」），把狀態改成「在職」並儲存即可開通。離職請改成「停用」。<br>「免打卡」：勾選的人（例如老闆、外勤）不列入未到名單、不判定遲到早退缺勤，也不收打卡提醒；仍然可以自己打卡。<br>「薪資權限」：勾選的人才看得到「薪資」分頁（建議只給老闆與會計）。只有已經有薪資權限的人可以變更別人的薪資權限。</p>
     </section>
 
     <section class="page" id="p-report" style="display:none">
@@ -463,10 +472,23 @@ async function loadEmps() {
   try {
     const list = await api('adminEmps');
     const sel = (opts, v, id) => '<select id="' + id + '" style="min-width:90px">' + opts.map((o) => '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + (esc(o) || '（未填）') + '</option>').join('') + '</select>';
-    $('e-body').innerHTML = list.map((e, i) => '<tr data-uid="' + esc(e.userId) + '"><td><input id="en-' + i + '" value="' + esc(e.name) + '" style="min-width:90px"></td><td>' + sel(depts.indexOf(e.dept) >= 0 ? depts : [e.dept].concat(depts), e.dept, 'ed-' + i) + '</td><td>' +
-      sel(['員工', '資料使用者', '管理員'], e.role, 'er-' + i) + '</td><td>' + sel(['在職', '待審核', '停用'], e.status, 'es-' + i) + '</td><td style="text-align:center"><input type="checkbox" id="ex-' + i + '"' + (e.exempt ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--g)"></td><td style="text-align:center"><input type="checkbox" id="pp-' + i + '"' + (e.payroll ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--g)"></td><td><button class="btn sm" onclick="saveEmp(' + i + ',this)">儲存</button></td></tr>').join('') ||
+    $('ma-dept').innerHTML = depts.map((d) => '<option>' + esc(d) + '</option>').join('');
+    const lock = (e) => e.manual ? ' disabled title="沒綁 LINE 的人固定為員工、免打卡、無薪資權限"' : '';
+    $('e-body').innerHTML = list.map((e, i) => '<tr data-uid="' + esc(e.userId) + '"><td><input id="en-' + i + '" value="' + esc(e.name) + '" style="min-width:90px">' + (e.manual ? ' <span class="tag">未綁 LINE</span>' : '') + '</td><td>' + sel(depts.indexOf(e.dept) >= 0 ? depts : [e.dept].concat(depts), e.dept, 'ed-' + i) + '</td><td>' +
+      (e.manual ? sel(['員工'], '員工', 'er-' + i) : sel(['員工', '資料使用者', '管理員'], e.role, 'er-' + i)) + '</td><td>' + sel(['在職', '待審核', '停用'], e.status, 'es-' + i) + '</td><td style="text-align:center"><input type="checkbox" id="ex-' + i + '"' + (e.exempt ? ' checked' : '') + lock(e) + ' style="width:20px;height:20px;accent-color:var(--g)"></td><td style="text-align:center"><input type="checkbox" id="pp-' + i + '"' + (e.payroll ? ' checked' : '') + lock(e) + ' style="width:20px;height:20px;accent-color:var(--g)"></td><td><button class="btn sm" onclick="saveEmp(' + i + ',this)">儲存</button></td></tr>').join('') ||
       '<tr><td colspan="7" class="mute">尚無員工</td></tr>';
   } catch (e) { toast(e.message, true); }
+}
+async function addEmp(btn) {
+  const name = $('ma-name').value.trim();
+  if (!name) { toast('請填姓名', true); return; }
+  if (!confirm('確定新增「' + name + '」（' + $('ma-dept').value + '）？\n此人不使用 LINE，只會出現在報表與薪資。')) return;
+  btn.disabled = true;
+  try {
+    await api('addEmp', { name: name, dept: $('ma-dept').value });
+    $('ma-name').value = ''; toast('已新增，記得到「薪資」設定本薪'); loadEmps();
+  } catch (e) { toast(e.message, true); }
+  btn.disabled = false;
 }
 async function saveEmp(i, btn) {
   try {
