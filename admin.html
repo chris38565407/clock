@@ -204,7 +204,7 @@ details.card > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
 
       <details class="card" id="p-cfgbox">
         <summary>員工薪資設定</summary>
-        <p class="mute" style="margin:8px 0">固定金額填一次，之後每月沿用。空白視為 0。加班方式選「倍率」時，時薪基數空白就用「本薪 ÷ 240」；選「固定時薪」時每小時加班費＝固定加班時薪。國定假日日加給空白就用「本薪 ÷ 30」。伙食費每日空白就用計算規則的「伙食費每日預設」（70 元），不發請填 0；中午不在公司的日子與加班餐費依計算規則自動計算。公司也可以在這裡調整，和「員工」頁同步。到職日、離職日格式 2026-01-31，月中進出會按日計薪。</p>
+        <p class="mute" style="margin:8px 0">固定金額填一次，之後每月沿用。空白視為 0。加班方式選「倍率」時，時薪基數空白就用「本薪 ÷ 240」；選「固定時薪」時每小時加班費＝固定加班時薪。國定假日日加給空白就用「本薪 ÷ 30」。伙食費每日空白就用計算規則的「伙食費每日預設」（70 元），不發請填 0；12:00 前下班或 11:00 後才上班的日子沒有伙食費，加班餐費依計算規則自動計算。公司也可以在這裡調整，和「員工」頁同步。到職日、離職日格式 2026-01-31，月中進出會按日計薪。</p>
         <div class="scroll"><table class="cfg"><thead><tr><th>姓名</th><th>公司</th><th>本薪</th><th>全勤</th><th>伙食費<br>每日</th><th>伙食費<br>每月</th><th>工作獎金</th><th>租金</th><th>健保</th><th>勞保</th><th>自提</th><th>加班方式</th><th>時薪基數</th><th>固定<br>加班時薪</th><th>國定假日<br>日加給</th><th>到職日</th><th>離職日</th><th>備註</th></tr></thead><tbody id="c-body"></tbody></table></div>
         <p></p><div class="row"><button class="btn" onclick="cfgSave()">儲存薪資設定</button></div>
       </details>
