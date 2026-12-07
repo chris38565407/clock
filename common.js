@@ -61,8 +61,10 @@ function showTab(name) {
   document.querySelectorAll('.page').forEach((p) => { p.style.display = p.id === 'p-' + name ? 'block' : 'none'; });
 }
 function hm(t) { return t ? t.slice(0, 5) : '—'; }
+// 一天打多段卡時，在上班時間下方列出每一段
+function segHtml(x) { return (x.segs || []).length > 1 ? '<br><span class="mute" style="font-size:12px">' + x.segs.map(esc).join('<br>') + '</span>' : ''; }
 function flagHtml(flags) {
-  return flags.map((f) => '<span class="tag ' + ({ '遲到': 'warn', '早退': 'warn', '缺卡': 'bad', '缺勤': 'bad', '請假': 'info', '補卡': 'info', '外出洽公': 'info' }[f] || '') + '">' + esc(f) + '</span>').join('');
+  return flags.map((f) => '<span class="tag ' + ({ '遲到': 'warn', '早退': 'warn', '缺卡': 'bad', '缺勤': 'bad', '請假': 'info', '補卡': 'info', '外出洽公': 'info', '中途離開': 'warn' }[f] || '') + '">' + esc(f) + '</span>').join('');
 }
 function thisMonth() {
   const d = new Date(Date.now() + 8 * 3600000);

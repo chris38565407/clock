@@ -51,6 +51,7 @@ header .ttl { flex: 1; min-width: 0; }
           <button class="btn" id="b-in" onclick="punch('上班')" data-t="punchIn"></button>
           <button class="btn out" id="b-out" onclick="punch('下班')" data-t="punchOut"></button>
         </div>
+        <p class="mute center" id="p-list" style="display:none;margin:6px 0 0;font-size:13.5px"></p>
         <p class="mute center" id="p-hint"></p>
       </div>
       <div class="card" id="up-card" style="display:none">
@@ -102,7 +103,7 @@ const I18N = {
     shift: '上班時間 {0} – {1}　打卡範圍 {2} 公尺',
     in: '上班', out: '下班', punchIn: '上班打卡', punchOut: '下班打卡',
     hint: '打卡時會讀取您目前的位置，請允許定位權限。',
-    punchOk: '{0}打卡成功 {1}（距離公司 {2} 公尺）', punchToast: '{0}打卡成功 {1}',
+    punchOk: '{0}打卡成功 {1}（距離公司 {2} 公尺）', punchToast: '{0}打卡成功 {1}', todayList: '今天打卡：{0}',
     geoNone: '此裝置不支援定位', geoDenied: '定位權限被拒絕，請到手機設定允許 LINE 使用定位', geoFail: '無法取得定位，請到空曠處或開啟 GPS 後再試',
     thDate: '日期', thHours: '工時', thStatus: '狀態', noData: '沒有資料',
     sPresent: '出勤天數', sHours: '正常工時', sLate: '遲到', sEarly: '早退', sMissing: '缺卡', sAbsent: '缺勤', sLeave: '請假時數', sOt: '加班時數',
@@ -124,7 +125,7 @@ const I18N = {
     shift: 'Giờ làm {0} – {1}　Phạm vi chấm công {2} mét',
     in: 'Giờ vào', out: 'Giờ ra', punchIn: 'Chấm công vào', punchOut: 'Chấm công ra',
     hint: 'Khi chấm công, hệ thống sẽ đọc vị trí hiện tại của bạn. Vui lòng cho phép quyền định vị.',
-    punchOk: 'Chấm công {0} thành công lúc {1} (cách công ty {2} mét)', punchToast: 'Chấm công {0} thành công {1}',
+    punchOk: 'Chấm công {0} thành công lúc {1} (cách công ty {2} mét)', punchToast: 'Chấm công {0} thành công {1}', todayList: 'Hôm nay: {0}',
     geoNone: 'Thiết bị này không hỗ trợ định vị', geoDenied: 'Quyền định vị bị từ chối. Vui lòng vào cài đặt điện thoại và cho phép LINE sử dụng vị trí', geoFail: 'Không lấy được vị trí. Vui lòng ra nơi thoáng hoặc bật GPS rồi thử lại',
     thDate: 'Ngày', thHours: 'Giờ làm', thStatus: 'Trạng thái', noData: 'Không có dữ liệu',
     sPresent: 'Ngày đi làm', sHours: 'Giờ làm chính thức', sLate: 'Đi trễ', sEarly: 'Về sớm', sMissing: 'Thiếu chấm công', sAbsent: 'Vắng mặt', sLeave: 'Giờ nghỉ phép', sOt: 'Giờ tăng ca',
@@ -142,7 +143,7 @@ const I18N = {
 const VI_TERMS = {
   '上班': 'vào', '下班': 'ra',
   '補打卡': 'Bổ sung chấm công', '請假': 'Nghỉ phép', '加班': 'Tăng ca',
-  '遲到': 'Đi trễ', '早退': 'Về sớm', '外出洽公': 'Ra ngoài công tác', '缺卡': 'Thiếu chấm công', '缺勤': 'Vắng mặt', '補卡': 'Chấm bù',
+  '遲到': 'Đi trễ', '早退': 'Về sớm', '外出洽公': 'Ra ngoài công tác', '中途離開': 'Rời đi giữa giờ', '缺卡': 'Thiếu chấm công', '缺勤': 'Vắng mặt', '補卡': 'Chấm bù',
   '待審核': 'Chờ duyệt', '已核准': 'Đã duyệt', '已駁回': 'Bị từ chối', '已取消': 'Đã hủy', '已作廢': 'Đã vô hiệu', '已撤銷': 'Đã thu hồi', '停用': 'Ngừng sử dụng',
   '特休': 'Nghỉ phép năm', '事假': 'Nghỉ việc riêng', '病假': 'Nghỉ ốm', '公假': 'Nghỉ công vụ', '婚假': 'Nghỉ kết hôn', '喪假': 'Nghỉ tang', '公傷假': 'Nghỉ tai nạn lao động', '家庭照顧假': 'Nghỉ chăm sóc gia đình', '無薪假': 'Nghỉ không lương', '其他': 'Khác',
   '管理部': 'Bộ phận Quản lý', '業務部': 'Bộ phận Kinh doanh', '會計部': 'Bộ phận Kế toán', '製造部': 'Bộ phận Sản xuất', '包裝部': 'Bộ phận Đóng gói', '物流部': 'Bộ phận Hậu cần',
@@ -215,7 +216,11 @@ function render(first) {
 }
 function renderPunch() {
   $('t-in').textContent = hm(me.punch.in); $('t-out').textContent = hm(me.punch.out);
-  $('b-in').disabled = !!me.punch.in;
+  // 一天可以打多次；在班中（最後一次是上班卡）才鎖住上班鈕
+  $('b-in').disabled = !!me.punch.open;
+  const pl = me.punch.list || [];
+  $('p-list').style.display = pl.length > 1 ? 'block' : 'none';
+  $('p-list').textContent = t('todayList', pl.map((x) => x.time.slice(0, 5) + ' ' + term(x.type)).join('、'));
   const up = me.upcomingOt || [];
   $('up-card').style.display = up.length ? 'block' : 'none';
   $('up-list').innerHTML = up.map((x) => {
@@ -282,7 +287,7 @@ async function punch(type) {
 }
 
 function dayTags(flags) {
-  const cls = { '遲到': 'warn', '早退': 'warn', '缺卡': 'bad', '缺勤': 'bad', '請假': 'info', '補卡': 'info', '外出洽公': 'info' };
+  const cls = { '遲到': 'warn', '早退': 'warn', '缺卡': 'bad', '缺勤': 'bad', '請假': 'info', '補卡': 'info', '外出洽公': 'info', '中途離開': 'warn' };
   return flags.map((f) => '<span class="tag ' + (cls[f] || '') + '">' + esc(term(f)) + '</span>').join('');
 }
 async function loadMonth() {
@@ -292,7 +297,7 @@ async function loadMonth() {
     $('m-sum').innerHTML = [['sPresent', s.present], ['sHours', s.workHours], ['sLate', s.late], ['sEarly', s.early], ['sMissing', s.missing], ['sAbsent', s.absent], ['sLeave', s.leaveHours], ['sOt', s.otHours]]
       .map((x) => '<div><span class="mute">' + esc(t(x[0])) + '</span><b>' + x[1] + '</b></div>').join('');
     $('m-body').innerHTML = r.days.slice().reverse().map((d) =>
-      '<tr class="' + (d.isWork ? '' : 'off') + '"><td>' + d.date.slice(5) + esc(t('wdFmt', I18N[LANG].wd[d.wd])) + '</td><td>' + hm(d.in) + '</td><td>' + hm(d.out) + '</td><td>' +
+      '<tr class="' + (d.isWork ? '' : 'off') + '"><td>' + d.date.slice(5) + esc(t('wdFmt', I18N[LANG].wd[d.wd])) + '</td><td>' + hm(d.in) + segHtml(d) + '</td><td>' + hm(d.out) + '</td><td>' +
       (d.workMin ? (d.workMin / 60).toFixed(1) : '') + '</td><td>' + dayTags(d.flags) + (d.leave ? esc(termBoth(d.leave)) + (d.leaveTime && d.leaveTime !== '全天' ? ' ' + esc(d.leaveTime) : '') : '') + (d.holiday ? esc(d.holiday) : '') + (d.ot ? ' ' + esc(t('otDay', d.ot)) : '') + '</td></tr>').join('') ||
       '<tr><td colspan="5" class="mute">' + esc(t('noData')) + '</td></tr>';
   } catch (e) { toast(e.message, true); }

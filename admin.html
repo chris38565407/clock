@@ -96,7 +96,7 @@ details.card > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
       <div class="card" id="a-list"></div>
       <details class="card" ontoggle="if(this.open)alOpen()">
         <summary>代員工登記請假</summary>
-        <p class="mute" style="margin:8px 0">例如颱風天公司統一停班，可以一次替多位員工登記特休或無薪假，登記後直接核准，不會發通知。</p>
+        <p class="mute" style="margin:8px 0">例如颱風天公司統一停班，可以一次替多位員工登記特休或無薪假，登記後直接核准，不會發通知。請假的假別以登記為準，請假時數以打卡計算（當天 8 小時 − 實際上班時數，0.5 小時為單位）。</p>
         <label>員工（點選可複選）</label>
         <div class="row" style="margin-bottom:6px"><button class="btn sm ghost" onclick="alAll(true)">全選</button><button class="btn sm ghost" onclick="alAll(false)">全部清除</button></div>
         <div id="al-emps" class="chips"></div>
@@ -135,11 +135,11 @@ details.card > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
 
       <div class="card">
         <h2>依打卡核對單日加班</h2>
-        <p class="mute">加班當天結束後，可以在這裡對照實際打卡時間，調整或取消時數。這裡的修改不會發通知。</p>
+        <p class="mute">加班費以打卡計算：上班日算 17:00 以後的在班時間，週六日與假日算整段在班時間（扣午休），以 30 分鐘為單位、不足捨去。登記的加班只用來通知員工與核對，不影響加班費。</p>
         <div class="row"><input type="date" id="o-date" onchange="loadOt()"><button class="btn sm ghost" onclick="loadOt()">重新整理</button></div>
         <p class="mute" id="o-info" style="margin:8px 0"></p>
-        <div class="scroll"><table><thead><tr><th>姓名</th><th>部門</th><th>上班</th><th>下班</th><th>超時</th><th>加班時數</th><th></th></tr></thead><tbody id="o-body"></tbody></table></div>
-        <p class="mute" style="margin-top:8px">「加班時數」是當天要計入的總時數，填 0 代表取消。</p>
+        <div class="scroll"><table><thead><tr><th>姓名</th><th>部門</th><th>上班</th><th>下班</th><th>打卡加班<br>（計薪）</th><th>登記時數<br>（通知用）</th><th></th></tr></thead><tbody id="o-body"></tbody></table></div>
+        <p class="mute" style="margin-top:8px">「登記時數」可以修改或填 0 取消，只影響通知與核對；計薪一律看「打卡加班」。一天打多次卡時，上班欄顯示每段時間。</p>
       </div>
     </section>
 
@@ -278,7 +278,7 @@ async function loadToday() {
     const r = await api('adminToday', { date: $('t-date').value });
     $('n-apps').textContent = r.pendingApps ? '(' + r.pendingApps + ')' : '';
     $('n-emps').textContent = r.pendingEmps ? '(' + r.pendingEmps + ')' : '';
-    $('t-body').innerHTML = r.list.map((x) => '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.dept) + '</td><td>' + hm(x.in) + '</td><td>' + hm(x.out) + '</td><td>' +
+    $('t-body').innerHTML = r.list.map((x) => '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.dept) + '</td><td>' + hm(x.in) + segHtml(x) + '</td><td>' + hm(x.out) + '</td><td>' +
       flagHtml(x.flags) + (x.leave ? esc(x.leave) + (x.leaveTime && x.leaveTime !== '全天' ? ' ' + esc(x.leaveTime) : '') : '') +
       (x.exempt ? '<span class="tag">免打卡</span>' : (!x.in && !x.out && !x.flags.length ? '<span class="tag">未打卡</span>' : '')) + '</td></tr>').join('') ||
       '<tr><td colspan="5" class="mute">尚無在職員工</td></tr>';
@@ -453,8 +453,8 @@ async function loadOt() {
     $('o-info').textContent = r.date + '　' + r.type + '加班　｜　' + (r.type === '平日'
       ? '下班時間 ' + r.end + '，超過 ' + r.buffer + ' 分鐘才列為超時'
       : '非上班日，「超時」為當天實際在班時間');
-    $('o-body').innerHTML = r.list.map((x, i) => '<tr data-uid="' + esc(x.userId) + '"><td>' + esc(x.name) + '</td><td>' + esc(x.dept) + '</td><td>' + hm(x.in) + '</td><td>' + hm(x.out) + '</td><td>' +
-      (x.overMin ? '<span class="tag warn">' + x.overMin + ' 分</span>約 ' + x.suggest + ' 小時' : '—') + '</td><td><input type="number" id="oh-' + i + '" min="0" max="24" step="0.5" inputmode="decimal" value="' + (x.hours || '') + '" placeholder="0" style="width:90px"></td><td><button class="btn sm" onclick="saveOt(' + i + ',this)">儲存</button></td></tr>').join('') ||
+    $('o-body').innerHTML = r.list.map((x, i) => '<tr data-uid="' + esc(x.userId) + '"><td>' + esc(x.name) + '</td><td>' + esc(x.dept) + '</td><td>' + ((x.segs || []).length > 1 ? esc(x.segs.join('、')) : hm(x.in)) + '</td><td>' + hm(x.out) + '</td><td>' +
+      (x.suggest ? '<b>' + x.suggest + ' 小時</b>' : x.overMin ? '<span class="mute">' + x.overMin + ' 分（未滿 30 分）</span>' : '—') + '</td><td><input type="number" id="oh-' + i + '" min="0" max="24" step="0.5" inputmode="decimal" value="' + (x.hours || '') + '" placeholder="0" style="width:90px"></td><td><button class="btn sm" onclick="saveOt(' + i + ',this)">儲存</button></td></tr>').join('') ||
       '<tr><td colspan="7" class="mute">尚無在職員工</td></tr>';
   } catch (e) { toast(e.message, true); }
 }
@@ -521,7 +521,7 @@ function detail(i) {
   const e = report.employees[i];
   $('r-detail').style.display = 'block';
   $('r-detail').innerHTML = '<h2>' + esc(e.name) + '　' + esc(report.month) + ' 明細</h2><table><thead><tr><th>日期</th><th>上班</th><th>下班</th><th>正常工時</th><th>在班時數</th><th>狀態</th></tr></thead><tbody>' +
-    e.days.map((d) => '<tr class="' + (d.isWork ? '' : 'off') + '"><td>' + d.date.slice(5) + '（' + WD[d.wd] + '）</td><td>' + hm(d.in) + '</td><td>' + hm(d.out) + '</td><td>' + (d.workMin ? (d.workMin / 60).toFixed(1) : '') + '</td><td>' + (d.stayMin ? (d.stayMin / 60).toFixed(1) : '') + '</td><td>' +
+    e.days.map((d) => '<tr class="' + (d.isWork ? '' : 'off') + '"><td>' + d.date.slice(5) + '（' + WD[d.wd] + '）</td><td>' + hm(d.in) + segHtml(d) + '</td><td>' + hm(d.out) + '</td><td>' + (d.workMin ? (d.workMin / 60).toFixed(1) : '') + '</td><td>' + (d.stayMin ? (d.stayMin / 60).toFixed(1) : '') + '</td><td>' +
       flagHtml(d.flags) + (d.leave ? esc(d.leave) + (d.leaveTime && d.leaveTime !== '全天' ? ' ' + esc(d.leaveTime) : '') : '') + (d.holiday ? esc(d.holiday) : '') + (d.ot ? ' ' + esc(d.otType) + '加班' + d.ot + 'h' : '') + '</td></tr>').join('') + '</tbody></table>';
   $('r-detail').scrollIntoView({ behavior: 'smooth' });
 }
