@@ -204,8 +204,8 @@ details.card > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
 
       <details class="card" id="p-cfgbox">
         <summary>員工薪資設定</summary>
-        <p class="mute" style="margin:8px 0">固定金額填一次，之後每月沿用。空白視為 0。加班方式選「倍率」時，時薪基數空白就用「本薪 ÷ 240」；選「固定時薪」時每小時加班費＝固定加班時薪。國定假日日加給空白就用「本薪 ÷ 30」。伙食費每日空白就用計算規則的「伙食費每日預設」（70 元），不發請填 0；12:00 前下班或 11:00 後才上班的日子沒有伙食費，加班餐費依計算規則自動計算。公司也可以在這裡調整，和「員工」頁同步。到職日、離職日格式 2026-01-31，月中進出會按日計薪。</p>
-        <div class="scroll"><table class="cfg"><thead><tr><th>姓名</th><th>公司</th><th>本薪</th><th>全勤</th><th>伙食費<br>每日</th><th>伙食費<br>每月</th><th>工作獎金</th><th>租金</th><th>健保</th><th>勞保</th><th>自提</th><th>加班方式</th><th>時薪基數</th><th>固定<br>加班時薪</th><th>國定假日<br>日加給</th><th>到職日</th><th>離職日</th><th>備註</th></tr></thead><tbody id="c-body"></tbody></table></div>
+        <p class="mute" style="margin:8px 0">固定金額填一次，之後每月沿用。空白視為 0。加班方式選「倍率」時，時薪基數空白就用「本薪 ÷ 240」；選「固定時薪」時每小時加班費＝固定加班時薪。國定假日日加給空白就用「本薪 ÷ 30」。計薪方式選「時薪」的人，本薪 = 時薪 × 當月上班時數（上班卡到下班卡，扣午休），加班已含在時數內，不另計加班費、全勤與請假扣薪；伙食費與其他加減項照算。伙食費每日空白就用計算規則的「伙食費每日預設」（70 元），不發請填 0；12:00 前下班或 11:00 後才上班的日子沒有伙食費，加班餐費依計算規則自動計算。公司也可以在這裡調整，和「員工」頁同步。到職日、離職日格式 2026-01-31，月中進出會按日計薪。</p>
+        <div class="scroll"><table class="cfg"><thead><tr><th>姓名</th><th>公司</th><th>計薪方式</th><th>時薪</th><th>本薪</th><th>全勤</th><th>伙食費<br>每日</th><th>伙食費<br>每月</th><th>工作獎金</th><th>租金</th><th>健保</th><th>勞保</th><th>自提</th><th>加班方式</th><th>時薪基數</th><th>固定<br>加班時薪</th><th>國定假日<br>日加給</th><th>到職日</th><th>離職日</th><th>備註</th></tr></thead><tbody id="c-body"></tbody></table></div>
         <p></p><div class="row"><button class="btn" onclick="cfgSave()">儲存薪資設定</button></div>
       </details>
 
@@ -628,7 +628,7 @@ async function alSubmit() {
 const pay = { data: null, cfg: null, sel: -1 };
 const money = (n) => (n ? Number(n).toLocaleString('en-US') : '-');
 const PAY_COLS = ['salary', 'attendance', 'overtime', 'meal', 'bonus', 'rent', 'plus', 'gross', 'health', 'labor', 'pension', 'leave', 'minus', 'net'];
-const CFG_KEYS = ['本薪', '全勤', '伙食費每日', '伙食費每月', '工作獎金', '租金', '健保', '勞保', '自提', '加班方式', '時薪基數', '固定加班時薪', '國定假日日加給', '到職日', '離職日', '備註'];
+const CFG_KEYS = ['計薪方式', '時薪', '本薪', '全勤', '伙食費每日', '伙食費每月', '工作獎金', '租金', '健保', '勞保', '自提', '加班方式', '時薪基數', '固定加班時薪', '國定假日日加給', '到職日', '離職日', '備註'];
 function prevMonth() { const d = new Date(Date.now() + 8 * 3600000); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); }
 async function payOpen() {
   if (!$('p-month').value) $('p-month').value = prevMonth();
@@ -680,7 +680,7 @@ function payDetail(i) {
   $('p-detail').innerHTML = '<h2>' + esc(r.name) + '　' + esc(pay.data.month) + ' 計算明細</h2>' +
     (r.warn.length ? '<div class="banner warn">' + r.warn.map(esc).join('<br>') + '</div>' : '') +
     '<div class="kv">' +
-    line('本薪', money(it.salary), dt.empDays < dt.monthDays ? '在職 ' + dt.empDays + '/' + dt.monthDays + ' 天，按日計算' : '') +
+    line('本薪', money(it.salary), dt.payMode === '時薪' ? '時薪 ' + dt.rateH + ' × 上班 ' + dt.workHours + ' 小時' : dt.empDays < dt.monthDays ? '在職 ' + dt.empDays + '/' + dt.monthDays + ' 天，按日計算' : '') +
     line('全勤', money(it.attendance), dt.attDeduct ? '全勤 ' + money(dt.attBase) + ' − 扣 ' + money(dt.attDeduct) : '') +
     line('加班費', money(it.overtime), esc(dt.otMode) + (dt.otMode === '倍率' ? '，時薪 ' + dt.hourly : '') + (otParts.length ? '｜' + esc(otParts.join('；')) : '')) +
     line('伙食費', money(it.meal), [dt.mealDaily ? dt.mealDaily + ' × 中午在公司 ' + dt.mealDays + ' 天' : '', dt.dinDays ? '加班餐 ' + dt.dinRate + ' × ' + dt.dinDays + ' 天' : '', dt.mealMonthly ? '每月固定 ' + dt.mealMonthly : ''].filter(Boolean).join(' ＋ ')) +
@@ -754,9 +754,9 @@ function payCsv() {
   const list = payRows(), c = payComp();
   if (!list.length) { toast('這間公司本月沒有薪資資料', true); return; }
   const q = (v) => { let x = String(v === null || v === undefined ? '' : v); if (/^[=+\-@\t\r]/.test(x) && isNaN(Number(x))) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
-  const head = ['姓名', '公司', '部門', '本薪', '全勤', '加班費', '伙食費', '工作獎金', '租金', '其他加項', '應領合計', '健保', '勞保', '自提', '請假', '其他減項', '應扣合計', '實領金額',
+  const head = ['姓名', '公司', '部門', '計薪方式', '時薪', '上班時數', '本薪', '全勤', '加班費', '伙食費', '工作獎金', '租金', '其他加項', '應領合計', '健保', '勞保', '自提', '請假', '其他減項', '應扣合計', '實領金額',
     '平日加班前2h', '平日加班第3h起', '休息日前2h', '休息日3-8h', '休息日9h起', '國定假日天數', '國定假日超過8h', '補貼加班h', '伙食費天數', '加班餐天數', '請假明細', '備註', '提醒'];
-  const rows = [head].concat(list.map((r) => { const it = r.items, h = r.detail.otHours; return [r.name, r.company || '', r.dept, it.salary, it.attendance, it.overtime, it.meal, it.bonus, it.rent, it.plus, it.gross, it.health, it.labor, it.pension, it.leave, it.minus, it.deduct, it.net,
+  const rows = [head].concat(list.map((r) => { const it = r.items, h = r.detail.otHours; return [r.name, r.company || '', r.dept, r.detail.payMode || '月薪', r.detail.payMode === '時薪' ? r.detail.rateH : '', r.detail.payMode === '時薪' ? r.detail.workHours : '', it.salary, it.attendance, it.overtime, it.meal, it.bonus, it.rent, it.plus, it.gross, it.health, it.labor, it.pension, it.leave, it.minus, it.deduct, it.net,
     h.wk1, h.wk2, h.rs1, h.rs2, h.rs3, h.holDays, h.holOver, r.detail.subsidyHours, r.detail.mealDays, r.detail.dinDays || 0, r.detail.leaves.map((x) => x.type + x.hours + 'h').join(' '), r.notes.join('；'), r.warn.join('；')]; }));
   const csv = '﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n');
   const a = document.createElement('a');
@@ -772,7 +772,9 @@ async function cfgLoad() {
     const compSel = (v, id) => '<select id="' + id + '" style="min-width:140px"><option value=""' + (v ? '' : ' selected') + '>（未指定）</option>' +
       (v && cl.indexOf(v) < 0 ? [v] : []).concat(cl).map((x) => '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
     $('c-body').innerHTML = c.employees.map((e, i) => '<tr data-uid="' + esc(e.userId) + '"><td><b>' + esc(e.name) + '</b>' + (e.status === '停用' ? ' <span class="tag">停用</span>' : '') + '</td><td>' + compSel(e.company, 'cf-' + i + '-公司') + '</td>' +
-      CFG_KEYS.map((k) => '<td>' + (k === '加班方式'
+      CFG_KEYS.map((k) => '<td>' + (k === '計薪方式'
+        ? '<select id="cf-' + i + '-' + k + '"><option value="月薪"' + (e[k] !== '時薪' ? ' selected' : '') + '>月薪</option><option value="時薪"' + (e[k] === '時薪' ? ' selected' : '') + '>時薪</option></select>'
+        : k === '加班方式'
         ? '<select id="cf-' + i + '-' + k + '"><option value="倍率"' + (e[k] !== '固定時薪' ? ' selected' : '') + '>倍率</option><option value="固定時薪"' + (e[k] === '固定時薪' ? ' selected' : '') + '>固定時薪</option></select>'
         : '<input id="cf-' + i + '-' + k + '" value="' + esc(e[k]) + '"' + (k === '到職日' || k === '離職日' ? ' placeholder="2026-01-31" style="min-width:110px"' : k === '備註' ? ' style="min-width:140px"' : ' inputmode="decimal"') + '>') + '</td>').join('') + '</tr>').join('') ||
       '<tr><td class="mute">尚無員工</td></tr>';
