@@ -204,8 +204,8 @@ details.card > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
 
       <details class="card" id="p-cfgbox">
         <summary>員工薪資設定</summary>
-        <p class="mute" style="margin:8px 0">固定金額填一次，之後每月沿用。空白視為 0。加班方式選「倍率」時，時薪基數空白就用「本薪 ÷ 240」；選「固定時薪」時每小時加班費＝固定加班時薪。國定假日日加給空白就用「本薪 ÷ 30」。計薪方式選「時薪」的人，本薪 = 時薪 × 當月上班時數（上班卡到下班卡，扣午休，總時數取整數、小數捨去），加班已含在時數內，不另計加班費、全勤與請假扣薪；伙食費與其他加減項照算。伙食費每日空白就用計算規則的「伙食費每日預設」（70 元），不發請填 0；12:00 前下班或 11:00 後才上班的日子沒有伙食費，加班餐費依計算規則自動計算。公司也可以在這裡調整，和「員工」頁同步。到職日、離職日格式 2026-01-31，月中進出會按日計薪。</p>
-        <div class="scroll"><table class="cfg"><thead><tr><th>姓名</th><th>公司</th><th>計薪方式</th><th>時薪</th><th>本薪</th><th>全勤</th><th>伙食費<br>每日</th><th>伙食費<br>每月</th><th>工作獎金</th><th>租金</th><th>健保</th><th>勞保</th><th>自提</th><th>加班方式</th><th>時薪基數</th><th>固定<br>加班時薪</th><th>國定假日<br>日加給</th><th>到職日</th><th>離職日</th><th>備註</th></tr></thead><tbody id="c-body"></tbody></table></div>
+        <p class="mute" style="margin:8px 0">固定金額填一次，之後每月沿用。空白視為 0。加班方式選「倍率」時，時薪基數空白就用「本薪 ÷ 240」；選「固定時薪」時每小時加班費＝固定加班時薪。國定假日日加給空白就用「本薪 ÷ 30」。計薪方式選「時薪」的人，本薪 = 時薪 × 當月上班時數（上班卡到下班卡，扣午休，總時數取整數、小數捨去），加班已含在時數內，不另計加班費、全勤與請假扣薪；伙食費與其他加減項照算。伙食費每日空白就用計算規則的「伙食費每日預設」（70 元），不發請填 0；12:00 前下班或 11:00 後才上班的日子沒有伙食費；不打上班卡的人（例如老闆）「伙食費計算」選「按應出勤天數」，就照當月上班日天數計算（扣假日、不看打卡）。加班餐費依計算規則自動計算。公司也可以在這裡調整，和「員工」頁同步。到職日、離職日格式 2026-01-31，月中進出會按日計薪。</p>
+        <div class="scroll"><table class="cfg"><thead><tr><th>姓名</th><th>公司</th><th>計薪方式</th><th>時薪</th><th>本薪</th><th>全勤</th><th>伙食費<br>每日</th><th>伙食費<br>計算</th><th>伙食費<br>每月</th><th>工作獎金</th><th>租金</th><th>健保</th><th>勞保</th><th>自提</th><th>加班方式</th><th>時薪基數</th><th>固定<br>加班時薪</th><th>國定假日<br>日加給</th><th>到職日</th><th>離職日</th><th>備註</th></tr></thead><tbody id="c-body"></tbody></table></div>
         <p></p><div class="row"><button class="btn" onclick="cfgSave()">儲存薪資設定</button></div>
       </details>
 
@@ -628,7 +628,7 @@ async function alSubmit() {
 const pay = { data: null, cfg: null, sel: -1 };
 const money = (n) => (n ? Number(n).toLocaleString('en-US') : '-');
 const PAY_COLS = ['salary', 'attendance', 'overtime', 'meal', 'bonus', 'rent', 'plus', 'gross', 'health', 'labor', 'pension', 'leave', 'minus', 'net'];
-const CFG_KEYS = ['計薪方式', '時薪', '本薪', '全勤', '伙食費每日', '伙食費每月', '工作獎金', '租金', '健保', '勞保', '自提', '加班方式', '時薪基數', '固定加班時薪', '國定假日日加給', '到職日', '離職日', '備註'];
+const CFG_KEYS = ['計薪方式', '時薪', '本薪', '全勤', '伙食費每日', '伙食費計算', '伙食費每月', '工作獎金', '租金', '健保', '勞保', '自提', '加班方式', '時薪基數', '固定加班時薪', '國定假日日加給', '到職日', '離職日', '備註'];
 function prevMonth() { const d = new Date(Date.now() + 8 * 3600000); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); }
 async function payOpen() {
   if (!$('p-month').value) $('p-month').value = prevMonth();
@@ -683,7 +683,7 @@ function payDetail(i) {
     line('本薪', money(it.salary), dt.payMode === '時薪' ? '時薪 ' + dt.rateH + ' × 上班 ' + dt.workHours + ' 小時' : dt.empDays < dt.monthDays ? '在職 ' + dt.empDays + '/' + dt.monthDays + ' 天，按日計算' : '') +
     line('全勤', money(it.attendance), dt.attDeduct ? '全勤 ' + money(dt.attBase) + ' − 扣 ' + money(dt.attDeduct) : '') +
     line('加班費', money(it.overtime), esc(dt.otMode) + (dt.otMode === '倍率' ? '，時薪 ' + dt.hourly : '') + (otParts.length ? '｜' + esc(otParts.join('；')) : '')) +
-    line('伙食費', money(it.meal), [dt.mealDaily ? dt.mealDaily + ' × 中午在公司 ' + dt.mealDays + ' 天' : '', dt.dinDays ? '加班餐 ' + dt.dinRate + ' × ' + dt.dinDays + ' 天' : '', dt.mealMonthly ? '每月固定 ' + dt.mealMonthly : ''].filter(Boolean).join(' ＋ ')) +
+    line('伙食費', money(it.meal), [dt.mealDaily ? dt.mealDaily + (dt.mealBySched ? ' × 應出勤 ' : ' × 中午在公司 ') + dt.mealDays + ' 天' : '', dt.dinDays ? '加班餐 ' + dt.dinRate + ' × ' + dt.dinDays + ' 天' : '', dt.mealMonthly ? '每月固定 ' + dt.mealMonthly : ''].filter(Boolean).join(' ＋ ')) +
     line('工作獎金', money(it.bonus)) + line('租金', money(it.rent)) + line('其他加項', money(it.plus), esc(a.plusNote)) +
     line('<b>應領合計</b>', money(it.gross)) +
     line('健保', money(it.health)) + line('勞保', money(it.labor)) + line('自提', money(it.pension)) +
@@ -772,7 +772,9 @@ async function cfgLoad() {
     const compSel = (v, id) => '<select id="' + id + '" style="min-width:140px"><option value=""' + (v ? '' : ' selected') + '>（未指定）</option>' +
       (v && cl.indexOf(v) < 0 ? [v] : []).concat(cl).map((x) => '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
     $('c-body').innerHTML = c.employees.map((e, i) => '<tr data-uid="' + esc(e.userId) + '"><td><b>' + esc(e.name) + '</b>' + (e.status === '停用' ? ' <span class="tag">停用</span>' : '') + '</td><td>' + compSel(e.company, 'cf-' + i + '-公司') + '</td>' +
-      CFG_KEYS.map((k) => '<td>' + (k === '計薪方式'
+      CFG_KEYS.map((k) => '<td>' + (k === '伙食費計算'
+        ? '<select id="cf-' + i + '-' + k + '"><option value="依打卡"' + (e[k] !== '按應出勤天數' ? ' selected' : '') + '>依打卡</option><option value="按應出勤天數"' + (e[k] === '按應出勤天數' ? ' selected' : '') + '>按應出勤天數</option></select>'
+        : k === '計薪方式'
         ? '<select id="cf-' + i + '-' + k + '"><option value="月薪"' + (e[k] !== '時薪' ? ' selected' : '') + '>月薪</option><option value="時薪"' + (e[k] === '時薪' ? ' selected' : '') + '>時薪</option></select>'
         : k === '加班方式'
         ? '<select id="cf-' + i + '-' + k + '"><option value="倍率"' + (e[k] !== '固定時薪' ? ' selected' : '') + '>倍率</option><option value="固定時薪"' + (e[k] === '固定時薪' ? ' selected' : '') + '>固定時薪</option></select>'
