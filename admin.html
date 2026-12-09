@@ -148,18 +148,19 @@ details.card > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
         <b>手動新增人員（不使用 LINE）</b>
         <p class="mute" style="margin:4px 0 8px">給不加 LINE 的人（例如老闆）使用：只會出現在報表與薪資計算，不能登入、不打卡、不收任何通知。</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="ma-no" placeholder="員工編號" style="width:100px">
           <input id="ma-name" placeholder="姓名" style="flex:1;min-width:120px">
           <select id="ma-dept" style="min-width:110px"></select>
           <select id="ma-comp" style="min-width:150px"></select>
           <button class="btn sm" onclick="addEmp(this)">新增</button>
         </div>
       </div>
-      <div class="card scroll"><table><thead><tr><th>姓名</th><th>部門</th><th>公司</th><th>角色</th><th>狀態</th><th>免打卡</th><th>薪資<br>權限</th><th></th></tr></thead><tbody id="e-body"></tbody></table></div>
+      <div class="card scroll"><table><thead><tr><th>編號</th><th>姓名</th><th>部門</th><th>公司</th><th>角色</th><th>狀態</th><th>免打卡</th><th>薪資<br>權限</th><th></th></tr></thead><tbody id="e-body"></tbody></table></div>
       <p class="mute">新員工在 LINE 開啟打卡頁註冊後會出現在這裡（不用 LINE 的人請用上方「手動新增」），把狀態改成「在職」並儲存即可開通。離職請改成「停用」。<br>「免打卡」：勾選的人（例如老闆、外勤）不列入未到名單、不判定遲到早退缺勤，也不收打卡提醒；仍然可以自己打卡。<br>「薪資權限」：勾選的人才看得到「薪資」分頁（建議只給老闆與會計）。只有已經有薪資權限的人可以變更別人的薪資權限。</p>
     </section>
 
     <section class="page" id="p-report" style="display:none">
-      <div class="card"><div class="row"><input type="month" id="r-month"><button class="btn sm" onclick="loadReport()">查詢</button><button class="btn sm ghost" onclick="exportCsv(false)">匯出總表</button><button class="btn sm ghost" onclick="exportCsv(true)">匯出明細</button></div></div>
+      <div class="card"><div class="row"><input type="month" id="r-month"><button class="btn sm" onclick="loadReport()">查詢</button><button class="btn sm ghost" onclick="reportPrint()">列印月報表</button><button class="btn sm ghost" onclick="exportCsv(false)">匯出總表</button><button class="btn sm ghost" onclick="exportCsv(true)">匯出明細</button></div></div>
       <div id="r-warn"></div>
       <div class="card scroll"><table><thead><tr><th>姓名</th><th>部門</th><th>應出勤</th><th>實出勤</th><th>正常<br>工時</th><th>在班<br>時數</th><th>遲到</th><th>早退</th><th>外出<br>洽公</th><th>缺卡</th><th>缺勤</th><th>請假h</th><th>平日加班<br>前2h</th><th>平日加班<br>第3h起</th><th>週六加班<br>前2h</th><th>週六加班<br>第3h起</th><th>國定假日<br>加班</th><th>週日<br>加班</th><th>加班<br>合計</th><th>計入<br>上限</th><th></th></tr></thead><tbody id="r-body"><tr><td colspan="21" class="mute">請選擇月份後按查詢</td></tr></tbody></table></div>
       <p class="mute" id="r-note" style="display:none">「正常工時」只算表定上下班時間內、扣除午休的時數；「在班時數」是從上班到下班扣除午休，包含加班的時間，兩者不要相加。「計入上限」是計入勞基法每月加班上限的時數（國定假日出勤 8 小時內不計入）。加班時數包含本月已安排、日期還沒到的加班。</p>
@@ -205,7 +206,7 @@ details.card > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
       <details class="card" id="p-cfgbox">
         <summary>員工薪資設定</summary>
         <p class="mute" style="margin:8px 0">固定金額填一次，之後每月沿用。空白視為 0。加班方式選「倍率」時，時薪基數空白就用「本薪 ÷ 240」；選「固定時薪」時每小時加班費＝固定加班時薪。國定假日日加給空白就用「本薪 ÷ 30」。計薪方式選「時薪」的人，本薪 = 時薪 × 當月上班時數（上班卡到下班卡，扣午休，總時數取整數、小數捨去），加班已含在時數內，不另計加班費、全勤與請假扣薪；伙食費與其他加減項照算。伙食費每日空白就用計算規則的「伙食費每日預設」（70 元），不發請填 0；12:00 前下班或 11:00 後才上班的日子沒有伙食費；不打上班卡的人（例如老闆）「伙食費計算」選「按應出勤天數」，就照當月上班日天數計算（扣假日、不看打卡）。加班餐費依計算規則自動計算。公司也可以在這裡調整，和「員工」頁同步。到職日、離職日格式 2026-01-31，月中進出會按日計薪。</p>
-        <div class="scroll"><table class="cfg"><thead><tr><th>姓名</th><th>公司</th><th>計薪方式</th><th>時薪</th><th>本薪</th><th>全勤</th><th>伙食費<br>每日</th><th>伙食費<br>計算</th><th>伙食費<br>每月</th><th>工作獎金</th><th>租金</th><th>健保</th><th>勞保</th><th>自提</th><th>加班方式</th><th>時薪基數</th><th>固定<br>加班時薪</th><th>國定假日<br>日加給</th><th>到職日</th><th>離職日</th><th>備註</th></tr></thead><tbody id="c-body"></tbody></table></div>
+        <div class="scroll"><table class="cfg"><thead><tr><th>編號</th><th>姓名</th><th>公司</th><th>計薪方式</th><th>時薪</th><th>本薪</th><th>全勤</th><th>伙食費<br>每日</th><th>伙食費<br>計算</th><th>伙食費<br>每月</th><th>工作獎金</th><th>租金</th><th>健保</th><th>勞保</th><th>自提</th><th>加班方式</th><th>時薪基數</th><th>固定<br>加班時薪</th><th>國定假日<br>日加給</th><th>到職日</th><th>離職日</th><th>備註</th></tr></thead><tbody id="c-body"></tbody></table></div>
         <p></p><div class="row"><button class="btn" onclick="cfgSave()">儲存薪資設定</button></div>
       </details>
 
@@ -278,7 +279,7 @@ async function loadToday() {
     const r = await api('adminToday', { date: $('t-date').value });
     $('n-apps').textContent = r.pendingApps ? '(' + r.pendingApps + ')' : '';
     $('n-emps').textContent = r.pendingEmps ? '(' + r.pendingEmps + ')' : '';
-    $('t-body').innerHTML = r.list.map((x) => '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.dept) + '</td><td>' + hm(x.in) + segHtml(x) + '</td><td>' + hm(x.out) + '</td><td>' +
+    $('t-body').innerHTML = r.list.map((x) => '<tr><td>' + noName(x) + '</td><td>' + esc(x.dept) + '</td><td>' + hm(x.in) + segHtml(x) + '</td><td>' + hm(x.out) + '</td><td>' +
       flagHtml(x.flags) + (x.leave ? esc(x.leave) + (x.leaveTime && x.leaveTime !== '全天' ? ' ' + esc(x.leaveTime) : '') : '') +
       (x.exempt ? '<span class="tag">免打卡</span>' : (!x.in && !x.out && !x.flags.length ? '<span class="tag">未打卡</span>' : '')) + '</td></tr>').join('') ||
       '<tr><td colspan="5" class="mute">尚無在職員工</td></tr>';
@@ -479,9 +480,9 @@ async function loadEmps() {
     const compSel = (v, id) => '<select id="' + id + '" style="min-width:140px"><option value=""' + (v ? '' : ' selected') + '>（未指定）</option>' +
       (v && companies.indexOf(v) < 0 ? [v] : []).concat(companies).map((c) => '<option' + (c === v ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>';
     const lock = (e) => e.manual ? ' disabled title="沒綁 LINE 的人固定為員工、免打卡、無薪資權限"' : '';
-    $('e-body').innerHTML = list.map((e, i) => '<tr data-uid="' + esc(e.userId) + '"><td><input id="en-' + i + '" value="' + esc(e.name) + '" style="min-width:90px">' + (e.manual ? ' <span class="tag">未綁 LINE</span>' : '') + '</td><td>' + sel(depts.indexOf(e.dept) >= 0 ? depts : [e.dept].concat(depts), e.dept, 'ed-' + i) + '</td><td>' + compSel(e.company, 'ec-' + i) + '</td><td>' +
+    $('e-body').innerHTML = list.map((e, i) => '<tr data-uid="' + esc(e.userId) + '"><td><input id="eno-' + i + '" value="' + esc(e.empNo || '') + '" style="width:72px" placeholder="—"></td><td><input id="en-' + i + '" value="' + esc(e.name) + '" style="min-width:90px">' + (e.manual ? ' <span class="tag">未綁 LINE</span>' : '') + '</td><td>' + sel(depts.indexOf(e.dept) >= 0 ? depts : [e.dept].concat(depts), e.dept, 'ed-' + i) + '</td><td>' + compSel(e.company, 'ec-' + i) + '</td><td>' +
       (e.manual ? sel(['員工'], '員工', 'er-' + i) : sel(['員工', '資料使用者', '管理員'], e.role, 'er-' + i)) + '</td><td>' + sel(['在職', '待審核', '停用'], e.status, 'es-' + i) + '</td><td style="text-align:center"><input type="checkbox" id="ex-' + i + '"' + (e.exempt ? ' checked' : '') + lock(e) + ' style="width:20px;height:20px;accent-color:var(--g)"></td><td style="text-align:center"><input type="checkbox" id="pp-' + i + '"' + (e.payroll ? ' checked' : '') + lock(e) + ' style="width:20px;height:20px;accent-color:var(--g)"></td><td><button class="btn sm" onclick="saveEmp(' + i + ',this)">儲存</button></td></tr>').join('') ||
-      '<tr><td colspan="8" class="mute">尚無員工</td></tr>';
+      '<tr><td colspan="9" class="mute">尚無員工</td></tr>';
   } catch (e) { toast(e.message, true); }
 }
 async function addEmp(btn) {
@@ -490,14 +491,14 @@ async function addEmp(btn) {
   if (!confirm('確定新增「' + name + '」（' + $('ma-dept').value + '）？\n此人不使用 LINE，只會出現在報表與薪資。')) return;
   btn.disabled = true;
   try {
-    await api('addEmp', { name: name, dept: $('ma-dept').value, company: $('ma-comp').value });
-    $('ma-name').value = ''; toast('已新增，記得到「薪資」設定本薪'); loadEmps();
+    await api('addEmp', { empNo: $('ma-no').value, name: name, dept: $('ma-dept').value, company: $('ma-comp').value });
+    $('ma-name').value = ''; $('ma-no').value = ''; toast('已新增，記得到「薪資」設定本薪'); loadEmps();
   } catch (e) { toast(e.message, true); }
   btn.disabled = false;
 }
 async function saveEmp(i, btn) {
   try {
-    await api('saveEmp', { userId: btn.closest('tr').dataset.uid, name: $('en-' + i).value, dept: $('ed-' + i).value, company: $('ec-' + i).value, role: $('er-' + i).value, status: $('es-' + i).value, exempt: $('ex-' + i).checked, payroll: $('pp-' + i).checked });
+    await api('saveEmp', { userId: btn.closest('tr').dataset.uid, empNo: $('eno-' + i).value, name: $('en-' + i).value, dept: $('ed-' + i).value, company: $('ec-' + i).value, role: $('er-' + i).value, status: $('es-' + i).value, exempt: $('ex-' + i).checked, payroll: $('pp-' + i).checked });
     toast('已儲存'); loadEmps();
   } catch (e) { toast(e.message, true); }
 }
@@ -508,7 +509,7 @@ async function loadReport() {
     $('r-detail').style.display = 'none';
     $('r-body').innerHTML = report.employees.map((e, i) => {
       const s = e.summary, over = e.warn.length;
-      return '<tr class="' + (over ? 'over' : '') + '"><td>' + esc(e.name) + (e.status === '停用' ? ' <span class="tag">停用</span>' : '') + (e.exempt ? ' <span class="tag">免打卡</span>' : '') + (over ? ' <span class="tag bad">超過上限</span>' : '') + '</td><td>' + esc(e.dept) + '</td><td>' + s.workdays + '</td><td>' + s.present + '</td><td>' + s.workHours + '</td><td>' + s.stayHours + '</td><td>' + s.late + '</td><td>' + s.early + '</td><td>' + s.biz + '</td><td>' + s.missing + '</td><td>' + s.absent + '</td><td>' + s.leaveHours + '</td><td>' + s.otWk1 + '</td><td>' + s.otWk2 + '</td><td>' + s.otSat1 + '</td><td>' + s.otSat2 + '</td><td>' + s.otHol + '</td><td>' + s.otSun + '</td><td>' + s.otHours + '</td><td>' + s.otLegal + '</td><td><button class="btn sm ghost" onclick="detail(' + i + ')">明細</button></td></tr>';
+      return '<tr class="' + (over ? 'over' : '') + '"><td>' + noName(e) + (e.status === '停用' ? ' <span class="tag">停用</span>' : '') + (e.exempt ? ' <span class="tag">免打卡</span>' : '') + (over ? ' <span class="tag bad">超過上限</span>' : '') + '</td><td>' + esc(e.dept) + '</td><td>' + s.workdays + '</td><td>' + s.present + '</td><td>' + s.workHours + '</td><td>' + s.stayHours + '</td><td>' + s.late + '</td><td>' + s.early + '</td><td>' + s.biz + '</td><td>' + s.missing + '</td><td>' + s.absent + '</td><td>' + s.leaveHours + '</td><td>' + s.otWk1 + '</td><td>' + s.otWk2 + '</td><td>' + s.otSat1 + '</td><td>' + s.otSat2 + '</td><td>' + s.otHol + '</td><td>' + s.otSun + '</td><td>' + s.otHours + '</td><td>' + s.otLegal + '</td><td><button class="btn sm ghost" onclick="detail(' + i + ')">明細</button></td></tr>';
     }).join('') || '<tr><td colspan="21" class="mute">沒有資料</td></tr>';
     const ws = [];
     report.employees.forEach((e) => e.warn.forEach((w) => ws.push(e.name + '：' + w)));
@@ -525,17 +526,34 @@ function detail(i) {
       flagHtml(d.flags) + (d.leave ? esc(d.leave) + (d.leaveTime && d.leaveTime !== '全天' ? ' ' + esc(d.leaveTime) : '') : '') + (d.holiday ? esc(d.holiday) : '') + (d.ot ? ' ' + esc(d.otType) + '加班' + d.ot + 'h' : '') + '</td></tr>').join('') + '</tbody></table>';
   $('r-detail').scrollIntoView({ behavior: 'smooth' });
 }
+function reportPrint() {
+  if (!report) { toast('請先按查詢', true); return; }
+  const list = report.employees;
+  if (!list.length) { toast('沒有資料', true); return; }
+  const H = ['編號', '姓名', '部門', '應出勤', '實出勤', '正常工時', '在班時數', '遲到', '早退', '外出洽公', '缺卡', '缺勤', '請假h', '平日加班前2h', '平日加班第3h起', '週六加班前2h', '週六加班第3h起', '國定假日加班', '週日加班', '加班合計', '計入上限', '備註'];
+  const K = ['workdays', 'present', 'workHours', 'stayHours', 'late', 'early', 'biz', 'missing', 'absent', 'leaveHours', 'otWk1', 'otWk2', 'otSat1', 'otSat2', 'otHol', 'otSun', 'otHours', 'otLegal'];
+  const tot = {}; K.forEach((k) => { tot[k] = Math.round(list.reduce((a, e) => a + Number(e.summary[k] || 0), 0) * 100) / 100; });
+  const css = 'th{font-size:8.5pt;padding:3px}td.r{font-size:8pt;max-width:200px}';
+  printOnePage(myCompany + '出勤月報表 ' + rocMonth(report.month), css,
+    '<h1>' + esc(myCompany) + '出勤月報表</h1><div class="sub">' + rocMonth(report.month) + '</div><div class="date">' + todayRoc() + '</div>' +
+    '<table><thead><tr>' + H.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+    list.map((e) => '<tr><td class="nw">' + esc(e.empNo || '') + '</td><td class="nw">' + esc(e.name) + (e.status === '停用' ? '（停用）' : '') + '</td><td class="nw">' + esc(e.dept) + '</td>' +
+      K.map((k) => '<td class="n">' + (e.summary[k] || e.summary[k] === 0 ? e.summary[k] : '') + '</td>').join('') +
+      '<td class="r">' + esc((e.exempt ? ['免打卡'] : []).concat(e.warn).join('；')) + '</td></tr>').join('') +
+    '<tr class="t"><td colspan="3">合計（' + list.length + ' 人）</td>' + K.map((k) => '<td class="n">' + tot[k] + '</td>').join('') + '<td></td></tr></tbody></table>' +
+    '<div class="st">正常工時只算表定上下班時間內（扣午休）；在班時數含加班。加班、請假時數以打卡計算。</div>');
+}
 function exportCsv(withDetail) {
   if (!report) { toast('請先按查詢', true); return; }
   // 文字開頭是 = + - @ 時加上單引號，避免 Excel 把員工填的內容當成公式執行
   const q = (v) => { let x = String(v === null || v === undefined ? '' : v); if (/^[=+\-@\t\r]/.test(x) && isNaN(Number(x))) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
   let rows;
   if (withDetail) {
-    rows = [['姓名', '部門', '日期', '星期', '上班', '下班', '正常工時', '在班時數', '狀態', '假別', '請假時段', '請假時數', '加班類別', '加班時數']];
-    report.employees.forEach((e) => e.days.forEach((d) => rows.push([e.name, e.dept, d.date, WD[d.wd], d.in, d.out, (d.workMin / 60).toFixed(2), (d.stayMin / 60).toFixed(2), d.flags.join('/'), d.leave, d.leaveTime, d.leaveHours, d.otType, d.ot])));
+    rows = [['員工編號', '姓名', '部門', '日期', '星期', '上班', '下班', '正常工時', '在班時數', '狀態', '假別', '請假時段', '請假時數', '加班類別', '加班時數']];
+    report.employees.forEach((e) => e.days.forEach((d) => rows.push([e.empNo || '', e.name, e.dept, d.date, WD[d.wd], d.in, d.out, (d.workMin / 60).toFixed(2), (d.stayMin / 60).toFixed(2), d.flags.join('/'), d.leave, d.leaveTime, d.leaveHours, d.otType, d.ot])));
   } else {
-    rows = [['姓名', '部門', '應出勤天數', '實際出勤天數', '正常工時', '在班時數', '遲到', '早退', '外出洽公', '缺卡', '缺勤', '請假時數', '平日加班-前2小時', '平日加班-第3小時起', '週六加班-前2小時', '週六加班-第3小時起', '國定假日加班', '週日加班', '加班合計', '計入上限加班', '近3個月計入上限加班', '單日超過12小時天數', '上限警示']];
-    report.employees.forEach((e) => { const s = e.summary; rows.push([e.name, e.dept, s.workdays, s.present, s.workHours, s.stayHours, s.late, s.early, s.biz, s.missing, s.absent, s.leaveHours, s.otWk1, s.otWk2, s.otSat1, s.otSat2, s.otHol, s.otSun, s.otHours, s.otLegal, s.otLegal3, s.dayOver12, e.warn.join('；')]); });
+    rows = [['員工編號', '姓名', '部門', '應出勤天數', '實際出勤天數', '正常工時', '在班時數', '遲到', '早退', '外出洽公', '缺卡', '缺勤', '請假時數', '平日加班-前2小時', '平日加班-第3小時起', '週六加班-前2小時', '週六加班-第3小時起', '國定假日加班', '週日加班', '加班合計', '計入上限加班', '近3個月計入上限加班', '單日超過12小時天數', '上限警示']];
+    report.employees.forEach((e) => { const s = e.summary; rows.push([e.empNo || '', e.name, e.dept, s.workdays, s.present, s.workHours, s.stayHours, s.late, s.early, s.biz, s.missing, s.absent, s.leaveHours, s.otWk1, s.otWk2, s.otSat1, s.otSat2, s.otHol, s.otSun, s.otHours, s.otLegal, s.otLegal3, s.dayOver12, e.warn.join('；')]); });
   }
   const csv = '﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n');
   const a = document.createElement('a');
@@ -656,7 +674,7 @@ function payRender() {
   payCompOptions();
   const d = pay.data, rows = payRows(), tot = {}, multi = payComp() === '*' && (d.companies || []).length > 1;
   PAY_COLS.forEach((k) => { tot[k] = rows.reduce((s, r) => s + (r.items[k] || 0), 0); });
-  $('p-body').innerHTML = rows.map((r) => '<tr class="' + (r._i === pay.sel ? 'sel' : '') + '" onclick="payDetail(' + r._i + ')"><td><b>' + esc(r.name) + '</b>' + (multi ? '<br><span class="mute" style="font-size:12px">' + esc(r.company || '公司未指定') + '</span>' : '') + (r.warn.length ? ' <span class="tag bad">' + r.warn.length + '</span>' : '') + '</td>' +
+  $('p-body').innerHTML = rows.map((r) => '<tr class="' + (r._i === pay.sel ? 'sel' : '') + '" onclick="payDetail(' + r._i + ')"><td><b>' + noName(r) + '</b>' + (multi ? '<br><span class="mute" style="font-size:12px">' + esc(r.company || '公司未指定') + '</span>' : '') + (r.warn.length ? ' <span class="tag bad">' + r.warn.length + '</span>' : '') + '</td>' +
     PAY_COLS.map((k) => '<td class="' + (k === 'net' ? 'net' : '') + '">' + money(r.items[k]) + '</td>').join('') + '</tr>').join('') +
     '<tr class="tot"><td>合計（' + rows.length + ' 人）</td>' + PAY_COLS.map((k) => '<td>' + money(tot[k]) + '</td>').join('') + '</tr>';
   $('p-status').textContent = d.locked ? '✔ ' + d.month + ' 的薪資已於 ' + d.lockedAt + ' 由 ' + d.lockedBy + ' 確認，數字已鎖定，之後修改設定不會影響。' : d.month + ' 試算中：數字會隨出勤與設定即時變動。核對無誤後請按「確認本月薪資」鎖定。';
@@ -721,42 +739,54 @@ async function payToggleLock() {
     payLoad();
   } catch (e) { toast(e.message, true); }
 }
+// 員工編號顯示在姓名前面（沒填就不顯示）
+function noName(x) { return (x.empNo ? '<span class="mute" style="font-size:12px">' + esc(x.empNo) + '</span> ' : '') + esc(x.name); }
 function rocMonth(m) { return (Number(m.slice(0, 4)) - 1911) + '年' + Number(m.slice(5)) + '月'; }
+// 列印成一張 A4 橫式：內容超過一頁時自動等比例縮小（Chrome／Edge／新版 Safari、Firefox 支援）
+const PRINT_BASE_CSS = '@page{size:A4 landscape;margin:8mm}html,body{margin:0}body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#111;font-size:11pt}' +
+  '#pg{width:1062px}h1{text-align:center;font-size:17pt;letter-spacing:6px;margin:0}.sub{text-align:center;margin:4px 0 2px}.date{text-align:right;font-size:10pt;margin-bottom:4px}' +
+  'table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:4px 5px;font-size:10pt}th{font-weight:600;background:#f2f2f2;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+  'td.n{text-align:right;font-variant-numeric:tabular-nums}td.nw{white-space:nowrap}tr.t td{font-weight:700}tr{break-inside:avoid}.st{font-size:9.5pt;color:#555;margin-top:6px}';
+function printOnePage(title, css, body) {
+  // 試不同的版面寬度，挑縮放比例最大（字最大）的那一個，再整體縮小到一頁
+  const fit = '<script>window.onload=function(){var p=document.getElementById("pg"),W=1062,H=725,best=0,bw=W;' +
+    'for(var k=0;k<=16;k++){var w=Math.round(W*(1+k*0.125));p.style.width=w+"px";var s=Math.min(1,W/Math.max(w,p.scrollWidth),H/p.scrollHeight);if(s>best+0.001){best=s;bw=w;}if(s>=1)break;}' +
+    'p.style.width=bw+"px";if(best<1){var z=best*0.98;p.style.zoom=z;' +
+    'for(var t=0;t<10;t++){p.style.width=Math.max(bw,W/z)+"px";var r=p.getBoundingClientRect(),f=Math.min(H/r.height,W/r.width);if(f>=1)break;z=z*f*0.98;p.style.zoom=z;}}' +
+    'setTimeout(function(){window.print()},150)}<\/script>';
+  const html = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + PRINT_BASE_CSS + css + '</style></head><body><div id="pg">' + body + '</div>' + fit + '</body></html>';
+  const w = window.open('', '_blank');
+  if (!w) { toast('瀏覽器擋下了新視窗，請允許彈出視窗後再試', true); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+function todayRoc() { const now = new Date(Date.now() + 8 * 3600000); return (now.getUTCFullYear() - 1911) + '.' + String(now.getUTCMonth() + 1).padStart(2, '0') + '.' + String(now.getUTCDate()).padStart(2, '0'); }
 // 列印／匯出的公司名稱：選了單一公司就用該公司，否則用「公司名稱」設定
 function payTitleCompany() { const c = payComp(); return c && c !== '*' ? c : myCompany; }
 function payPrint() {
   const d = pay.data; if (!d) return;
-  const rows = payRows(), tot = {}, myCompany = payTitleCompany();
+  const rows = payRows(), tot = {}, comp = payTitleCompany();
   if (!rows.length) { toast('這間公司本月沒有薪資資料', true); return; }
   PAY_COLS.forEach((k) => { tot[k] = rows.reduce((s, r) => s + (r.items[k] || 0), 0); });
-  const now = new Date(Date.now() + 8 * 3600000), td = (now.getUTCFullYear() - 1911) + '.' + String(now.getUTCMonth() + 1).padStart(2, '0') + '.' + String(now.getUTCDate()).padStart(2, '0');
   const cell = (v) => '<td class="n">' + money(v) + '</td>';
   const remark = (r) => esc(r.notes.concat(r.warn.map((w) => '⚠ ' + w)).join('；'));
-  const html = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>' + esc(myCompany) + '薪資表 ' + rocMonth(d.month) + '</title><style>' +
-    '@page{size:A4 landscape;margin:12mm}body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#111;font-size:11pt}' +
-    'h1{text-align:center;font-size:17pt;letter-spacing:6px;margin:0}.sub{text-align:center;margin:4px 0 2px}.date{text-align:right;font-size:10pt;margin-bottom:4px}' +
-    'table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:5px 6px;font-size:10pt}th{font-weight:600;background:#f2f2f2}td.n{text-align:right;font-variant-numeric:tabular-nums}' +
-    'td.r{font-size:8.5pt;max-width:180px}tr.t td{font-weight:700}.sign{display:flex;justify-content:flex-end;gap:120px;margin-top:18px;padding-right:60px}.st{font-size:9.5pt;color:#555;margin-top:6px}</style></head><body>' +
-    '<h1>' + esc(myCompany) + '薪資表</h1><div class="sub">' + rocMonth(d.month) + '</div><div class="date">' + td + '</div>' +
-    '<table><thead><tr><th rowspan="2">姓名</th><th colspan="7">應領金額</th><th rowspan="2">合計</th><th colspan="5">應扣金額</th><th rowspan="2">實領金額</th><th rowspan="2">備註</th></tr>' +
+  const css = 'td.r{font-size:8pt}.sign{display:flex;justify-content:flex-end;gap:120px;margin-top:14px;padding-right:60px}';
+  printOnePage(comp + '薪資表 ' + rocMonth(d.month), css,
+    '<h1>' + esc(comp) + '薪資表</h1><div class="sub">' + rocMonth(d.month) + '</div><div class="date">' + todayRoc() + '</div>' +
+    '<table><thead><tr><th rowspan="2">編號</th><th rowspan="2">姓名</th><th colspan="7">應領金額</th><th rowspan="2">合計</th><th colspan="5">應扣金額</th><th rowspan="2">實領金額</th><th rowspan="2">備註</th></tr>' +
     '<tr><th>本薪</th><th>全勤</th><th>加班費</th><th>伙食費</th><th>工作獎金</th><th>租金</th><th>其他加項</th><th>健保</th><th>勞保</th><th>自提</th><th>請假</th><th>其他減項</th></tr></thead><tbody>' +
-    rows.map((r) => '<tr><td>' + esc(r.name) + '</td>' + PAY_COLS.map((k) => cell(r.items[k])).join('') + '<td class="r">' + remark(r) + '</td></tr>').join('') +
-    '<tr class="t"><td>合計</td>' + PAY_COLS.map((k) => cell(tot[k])).join('') + '<td></td></tr></tbody></table>' +
+    rows.map((r) => '<tr><td class="nw">' + esc(r.empNo || '') + '</td><td class="nw">' + esc(r.name) + '</td>' + PAY_COLS.map((k) => cell(r.items[k])).join('') + '<td class="r">' + remark(r) + '</td></tr>').join('') +
+    '<tr class="t"><td colspan="2">合計（' + rows.length + ' 人）</td>' + PAY_COLS.map((k) => cell(tot[k])).join('') + '<td></td></tr></tbody></table>' +
     '<div class="sign"><span>覆核：</span><span>製表：</span></div>' +
-    '<div class="st">' + (d.locked ? '本表已於 ' + esc(d.lockedAt) + ' 確認。' : '本表為試算結果，尚未確認。') + '</div>' +
-    '<script>window.onload=function(){window.print()}<\/script></body></html>';
-  const w = window.open('', '_blank');
-  if (!w) { toast('瀏覽器擋下了新視窗，請允許彈出視窗後再試', true); return; }
-  w.document.open(); w.document.write(html); w.document.close();
+    '<div class="st">' + (d.locked ? '本表已於 ' + esc(d.lockedAt) + ' 確認。' : '本表為試算結果，尚未確認。') + '</div>');
 }
 function payCsv() {
   const d = pay.data; if (!d) return;
   const list = payRows(), c = payComp();
   if (!list.length) { toast('這間公司本月沒有薪資資料', true); return; }
   const q = (v) => { let x = String(v === null || v === undefined ? '' : v); if (/^[=+\-@\t\r]/.test(x) && isNaN(Number(x))) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
-  const head = ['姓名', '公司', '部門', '計薪方式', '時薪', '上班時數', '本薪', '全勤', '加班費', '伙食費', '工作獎金', '租金', '其他加項', '應領合計', '健保', '勞保', '自提', '請假', '其他減項', '應扣合計', '實領金額',
+  const head = ['員工編號', '姓名', '公司', '部門', '計薪方式', '時薪', '上班時數', '本薪', '全勤', '加班費', '伙食費', '工作獎金', '租金', '其他加項', '應領合計', '健保', '勞保', '自提', '請假', '其他減項', '應扣合計', '實領金額',
     '平日加班前2h', '平日加班第3h起', '休息日前2h', '休息日3-8h', '休息日9h起', '國定假日天數', '國定假日超過8h', '補貼加班h', '伙食費天數', '加班餐天數', '請假明細', '備註', '提醒'];
-  const rows = [head].concat(list.map((r) => { const it = r.items, h = r.detail.otHours; return [r.name, r.company || '', r.dept, r.detail.payMode || '月薪', r.detail.payMode === '時薪' ? r.detail.rateH : '', r.detail.payMode === '時薪' ? r.detail.workHours : '', it.salary, it.attendance, it.overtime, it.meal, it.bonus, it.rent, it.plus, it.gross, it.health, it.labor, it.pension, it.leave, it.minus, it.deduct, it.net,
+  const rows = [head].concat(list.map((r) => { const it = r.items, h = r.detail.otHours; return [r.empNo || '', r.name, r.company || '', r.dept, r.detail.payMode || '月薪', r.detail.payMode === '時薪' ? r.detail.rateH : '', r.detail.payMode === '時薪' ? r.detail.workHours : '', it.salary, it.attendance, it.overtime, it.meal, it.bonus, it.rent, it.plus, it.gross, it.health, it.labor, it.pension, it.leave, it.minus, it.deduct, it.net,
     h.wk1, h.wk2, h.rs1, h.rs2, h.rs3, h.holDays, h.holOver, r.detail.subsidyHours, r.detail.mealDays, r.detail.dinDays || 0, r.detail.leaves.map((x) => x.type + x.hours + 'h').join(' '), r.notes.join('；'), r.warn.join('；')]; }));
   const csv = '﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n');
   const a = document.createElement('a');
@@ -771,7 +801,7 @@ async function cfgLoad() {
     const cl = c.companies || companies;
     const compSel = (v, id) => '<select id="' + id + '" style="min-width:140px"><option value=""' + (v ? '' : ' selected') + '>（未指定）</option>' +
       (v && cl.indexOf(v) < 0 ? [v] : []).concat(cl).map((x) => '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
-    $('c-body').innerHTML = c.employees.map((e, i) => '<tr data-uid="' + esc(e.userId) + '"><td><b>' + esc(e.name) + '</b>' + (e.status === '停用' ? ' <span class="tag">停用</span>' : '') + '</td><td>' + compSel(e.company, 'cf-' + i + '-公司') + '</td>' +
+    $('c-body').innerHTML = c.employees.map((e, i) => '<tr data-uid="' + esc(e.userId) + '"><td><input id="cf-' + i + '-員工編號" value="' + esc(e.empNo || '') + '" style="width:70px" placeholder="—"></td><td><b>' + esc(e.name) + '</b>' + (e.status === '停用' ? ' <span class="tag">停用</span>' : '') + '</td><td>' + compSel(e.company, 'cf-' + i + '-公司') + '</td>' +
       CFG_KEYS.map((k) => '<td>' + (k === '伙食費計算'
         ? '<select id="cf-' + i + '-' + k + '"><option value="依打卡"' + (e[k] !== '按應出勤天數' ? ' selected' : '') + '>依打卡</option><option value="按應出勤天數"' + (e[k] === '按應出勤天數' ? ' selected' : '') + '>按應出勤天數</option></select>'
         : k === '計薪方式'
@@ -797,7 +827,7 @@ function lrAdd() { const l = lrRead(); l.push({ type: '', pay: '0', att: '不扣
 function lrDel(i) { const l = lrRead(); l.splice(i, 1); lrRender(l); }
 async function cfgSave() {
   const settings = {};
-  document.querySelectorAll('#c-body tr[data-uid]').forEach((tr, i) => { const v = { '公司': $('cf-' + i + '-公司').value }; CFG_KEYS.forEach((k) => { v[k] = $('cf-' + i + '-' + k).value; }); settings[tr.dataset.uid] = v; });
+  document.querySelectorAll('#c-body tr[data-uid]').forEach((tr, i) => { const v = { '公司': $('cf-' + i + '-公司').value, '員工編號': $('cf-' + i + '-員工編號').value }; CFG_KEYS.forEach((k) => { v[k] = $('cf-' + i + '-' + k).value; }); settings[tr.dataset.uid] = v; });
   try { await api('paySaveConfig', { settings: settings }); toast('薪資設定已儲存'); await cfgLoad(); payLoad(); } catch (e) { toast(e.message, true); }
 }
 async function ruleSave() {
