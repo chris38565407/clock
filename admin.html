@@ -215,7 +215,7 @@ details.card > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
         <p class="mute" style="margin:8px 0">倍率可以填分數（例如 4/3），比小數更精確。勞動部提醒：1.33、1.66 這類捨去小數的倍率會少算，可能違法。</p>
         <div id="r-form"></div>
         <h2 style="margin-top:16px">假別規則</h2>
-        <p class="mute" style="margin:0 0 8px">扣薪比例：1＝全扣、0.5＝扣一半、0＝不扣（以「本薪 ÷ 240」為時薪）。全勤扣法：按比例＝全勤 ÷ 30 × 請假天數；扣一半＝當月有請就扣一半。假別名稱要和「設定 → 假別」一致。</p>
+        <p class="mute" style="margin:0 0 8px">扣薪比例：1＝全扣、0.5＝扣一半、0＝不扣（以「本薪 ÷ 240」為時薪）。全勤扣法：按比例＝全勤 ÷ 30 × 請假天數；扣一半＝當月有請就扣一半；按天定額＝每請一天（半天也算）扣「計算規則 → 請假扣全勤每日」的金額，最多扣「請假扣全勤上限次數」天。假別名稱要和「設定 → 假別」一致。</p>
         <div class="scroll"><table class="cfg"><thead><tr><th>假別</th><th>扣薪比例</th><th>全勤扣法</th><th>說明</th><th></th></tr></thead><tbody id="l-body"></tbody></table></div>
         <p></p><div class="row"><button class="btn sm ghost" onclick="lrAdd()">新增假別</button><button class="btn" onclick="ruleSave()">儲存計算規則</button></div>
       </details>
@@ -294,6 +294,7 @@ async function loadApps() {
       return '<div class="item"><span class="tag ' + cls + '">' + esc(a.status) + '</span><b>' + esc(a.name) + '・' + esc(a.kind) + (a.sub ? '・' + esc(a.sub) : '') + '</b><br>' +
         '<span class="mute">' + esc(a.start) + (a.end ? ' ~ ' + esc(a.end) : '') + (a.hours ? '（' + esc(a.hours) + ' 小時）' : '') + '<br>事由：' + esc(a.reason) + '<br>申請時間：' + esc(a.created) +
         (a.note ? '<br>審核備註：' + esc(a.note) : '') + '</span>' +
+        ((a.warn || []).length ? '<div style="margin-top:6px">' + a.warn.map((w) => '<span class="tag warn">⚠ ' + esc(w) + '</span>').join(' ') + '</div>' : '') +
         (a.status === '待審核' ? '<div class="row" style="margin-top:8px"><input id="note-' + esc(a.id) + '" placeholder="審核備註（可不填）"><button class="btn sm" onclick="review(\'' + esc(a.id) + '\',true)">核准</button><button class="btn sm red" onclick="review(\'' + esc(a.id) + '\',false)">駁回</button></div>' : '') +
         (a.status === '已核准' ? '<div class="row" style="margin-top:8px"><input id="rv-' + esc(a.id) + '" placeholder="撤銷原因（會通知員工，可不填）"><button class="btn sm ghost" onclick="revoke(\'' + esc(a.id) + '\')">撤銷核准</button></div>' : '') + '</div>';
     }).join('') || '<span class="mute">沒有資料</span>';
@@ -699,7 +700,7 @@ function payDetail(i) {
     (r.warn.length ? '<div class="banner warn">' + r.warn.map(esc).join('<br>') + '</div>' : '') +
     '<div class="kv">' +
     line('本薪', money(it.salary), dt.payMode === '時薪' ? '時薪 ' + dt.rateH + ' × 上班 ' + dt.workHours + ' 小時' : dt.empDays < dt.monthDays ? '在職 ' + dt.empDays + '/' + dt.monthDays + ' 天，按日計算' : '') +
-    line('全勤', money(it.attendance), dt.attDeduct ? '全勤 ' + money(dt.attBase) + ' − 扣 ' + money(dt.attDeduct) : '') +
+    line('全勤', money(it.attendance), dt.attDeduct ? '全勤 ' + money(dt.attBase) + ' − 扣 ' + money(dt.attDeduct) + ((dt.attItems || []).filter((x) => x.amount).length ? '（' + dt.attItems.filter((x) => x.amount).map((x) => x.label + ' ' + money(x.amount)).join('、') + '）' : '') : '') +
     line('加班費', money(it.overtime), esc(dt.otMode) + (dt.otMode === '倍率' ? '，時薪 ' + dt.hourly : '') + (otParts.length ? '｜' + esc(otParts.join('；')) : '')) +
     line('伙食費', money(it.meal), [dt.mealDaily ? dt.mealDaily + (dt.mealBySched ? ' × 應出勤 ' : ' × 中午在公司 ') + dt.mealDays + ' 天' : '', dt.dinDays ? '加班餐 ' + dt.dinRate + ' × ' + dt.dinDays + ' 天' : '', dt.mealMonthly ? '每月固定 ' + dt.mealMonthly : ''].filter(Boolean).join(' ＋ ')) +
     line('工作獎金', money(it.bonus)) + line('租金', money(it.rent)) + line('其他加項', money(it.plus), esc(a.plusNote)) +
